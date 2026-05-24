@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Grid Bot — ETH/USDT</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0d1117;--surf:#161b22;--surf2:#1c2330;
+  --brd:#30363d;--txt:#e6edf3;--mut:#7d8590;
+  --grn:#3fb950;--gdim:#1a3d23;
+  --red:#f85149;--rdim:#3d1a1a;
+  --blu:#58a6ff;--ylw:#d29922;--prp:#bc8cff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px}
+
+header{background:var(--surf);border-bottom:1px solid var(--brd);padding:0 20px;height:54px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:99}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px}
+.logo-ico{width:30px;height:30px;background:linear-gradient(135deg,#58a6ff,#bc8cff);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:16px}
+.badge{background:var(--ylw);color:#000;font-size:10px;font-weight:700;padding:2px 7px;border-radius:20px}
+.hdr-mid{text-align:center}
+.hdr-price{font-size:21px;font-weight:700;color:var(--blu);font-variant-numeric:tabular-nums}
+.hdr-sub{font-size:11px;color:var(--mut)}
+.hdr-right{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mut);flex-shrink:0}
+.dot.on{background:var(--grn);box-shadow:0 0 6px var(--grn);animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+
+.wrap{max-width:1380px;margin:0 auto;padding:16px 20px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+.sc{background:var(--surf);border:1px solid var(--brd);border-radius:10px;padding:12px 14px}
+.sc .l{font-size:11px;color:var(--mut);margin-bottom:5px}
+.sc .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+.grn{color:var(--grn)}.red{color:var(--red)}.blu{color:var(--blu)}.prp{color:var(--prp)}
+
+.main{display:grid;grid-template-columns:300px 1fr;gap:14px}
+.panel{background:var(--surf);border:1px solid var(--brd);border-radius:11px;padding:16px}
+.pt{font-size:11px;font-weight:600;color:var(--mut);text-transform:uppercase;letter-spacing:.7px;margin-bottom:12px}
+
+.fg{margin-bottom:11px}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:4px}
+input[type=number]{width:100%;background:var(--bg);border:1px solid var(--brd);border-radius:7px;padding:8px 11px;color:var(--txt);font-size:14px;outline:none;transition:border .2s}
+input[type=number]:focus{border-color:var(--blu)}
+.btn{width:100%;padding:9px;border-radius:7px;border:none;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .15s,transform .1s;margin-bottom:7px}
+.btn:active{transform:scale(.98)}.btn:disabled{opacity:.35;cursor:not-allowed}
+.b-auto{background:var(--surf2);color:var(--blu);border:1px solid var(--brd)}
+.b-start{background:#238636;color:#fff}
+.b-stop{background:var(--red);color:#fff}
+.hr{height:1px;background:var(--brd);margin:12px 0}
+
+.lvl{display:flex;align-items:center;gap:7px;padding:4px 0;border-bottom:1px solid #1e2530;font-size:12px;font-variant-numeric:tabular-nums}
+.ls{width:32px;text-align:center;font-size:10px;font-weight:700;padding:2px 0;border-radius:3px}
+.lb{background:var(--gdim);color:var(--grn)}
+.ls2{background:var(--rdim);color:var(--red)}
+.ln{background:#1a2d4a;color:var(--blu)}
+.lp{flex:1}.ld{color:var(--mut);font-size:11px}
+
+.right{display:flex;flex-direction:column;gap:14px}
+.ch-wrap{position:relative;height:290px}
+
+.tw{max-height:210px;overflow-y:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;color:var(--mut);font-weight:500;padding:0 7px 9px;border-bottom:1px solid var(--brd)}
+td{padding:7px;border-bottom:1px solid #1c2330;font-size:12px;font-variant-numeric:tabular-nums}
+.tag{font-size:10px;font-weight:700;padding:2px 6px;border-radius:3px}
+.tb{background:var(--gdim);color:var(--grn)}.ts{background:var(--rdim);color:var(--red)}
+.emp{text-align:center;color:var(--mut);padding:20px;font-size:13px}
+
+/* api status bar */
+.api-bar{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--mut);margin-bottom:10px;padding:7px 10px;background:var(--surf2);border-radius:7px;border:1px solid var(--brd)}
+.api-dot{width:6px;height:6px;border-radius:50%;background:var(--mut);flex-shrink:0}
+.api-dot.ok{background:var(--grn)}.api-dot.err{background:var(--red)}
+
+#toast{position:fixed;bottom:18px;right:18px;background:var(--surf2);border:1px solid var(--brd);border-radius:9px;padding:11px 16px;font-size:13px;transform:translateY(60px);opacity:0;transition:all .3s;z-index:999}
+#toast.show{transform:translateY(0);opacity:1}
+#toast.ok{border-color:var(--grn);color:var(--grn)}#toast.err{border-color:var(--red);color:var(--red)}
+
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:var(--brd);border-radius:4px}
+@media(max-width:800px){.main{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <div class="logo-ico">⚡</div>Grid Bot<span class="badge">PAPER</span>
+  </div>
+  <div class="hdr-mid">
+    <div class="hdr-price" id="hdrP">Загрузка...</div>
+    <div class="hdr-sub" id="hdrSrc">ETH/USDT · ищу источник цены...</div>
+  </div>
+  <div class="hdr-right">
+    <span class="dot" id="dot"></span>
+    <span id="stTxt">Ожидание</span>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="api-bar">
+    <span class="api-dot" id="apiDot"></span>
+    <span id="apiTxt">Подключаюсь к бирже...</span>
+    <span style="margin-left:auto;font-variant-numeric:tabular-nums" id="apiTime"></span>
+  </div>
+
+  <div class="stats">
+    <div class="sc"><div class="l">Реализованный PnL</div><div class="v grn" id="sR">+$0.0000</div></div>
+    <div class="sc"><div class="l">Нереализованный PnL</div><div class="v" id="sU">+$0.0000</div></div>
+    <div class="sc"><div class="l">Всего сделок</div><div class="v blu" id="sT">0</div></div>
+    <div class="sc"><div class="l">Баланс портфеля</div><div class="v prp" id="sB">—</div></div>
+  </div>
+
+  <div class="main">
+    <div class="panel">
+      <div class="pt">⚙ Настройка</div>
+      <div class="fg"><label>Нижняя цена ($)</label><input type="number" id="cLow" step="10"/></div>
+      <div class="fg"><label>Верхняя цена ($)</label><input type="number" id="cHigh" step="10"/></div>
+      <div class="fg"><label>Уровней сетки</label><input type="number" id="cGrids" value="10" min="2" max="50"/></div>
+      <div class="fg"><label>Инвестиция (USDT)</label><input type="number" id="cInvest" value="1000" step="100"/></div>
+      <div class="fg"><label>Диапазон ±%</label><input type="number" id="cRange" value="5" min="1" max="30"/></div>
+      <button class="btn b-auto" onclick="autoCfg()">🎯 Авто-настройка</button>
+      <button class="btn b-auto" onclick="manualCfg()">✅ Применить вручную</button>
+      <div class="hr"></div>
+      <button class="btn b-start" id="btnSt" onclick="startBot()">▶ Запустить бота</button>
+      <button class="btn b-stop"  id="btnSp" onclick="stopBot()" disabled>⏹ Остановить</button>
+      <div class="hr"></div>
+      <div class="pt">📊 Уровни сетки</div>
+      <div id="gVis" style="max-height:280px;overflow-y:auto"><div class="emp">Нажми Авто-настройку</div></div>
+    </div>
+
+    <div class="right">
+      <div class="panel">
+        <div class="pt">📈 График ETH/USDT · 1 час</div>
+        <div class="ch-wrap"><canvas id="ch"></canvas></div>
+      </div>
+      <div class="panel">
+        <div class="pt">📋 Сделки (Paper)</div>
+        <div class="tw">
+          <table>
+            <thead><tr><th>ID</th><th>Сторона</th><th>Цена</th><th>ETH</th><th>Прибыль</th><th>Время</th></tr></thead>
+            <tbody id="tb"><tr><td colspan="6" class="emp">Нет сделок</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script>
+// ═══════════════ STATE ═══════════════
+const B = {
+  running:false, price:0, low:0, high:0, grids:10,
+  invest:1000, levels:[], orders:[], trades:[],
+  rpnl:0, usdt:0, eth:0, init:0,
+  oc:0, tc:0, startTime:null, priceSource:'',
+};
+let chart=null, ticker=null, chartTimer=null;
+
+// ═══════════════ PRICE APIs (3 источника) ═══════════════
+const APIS = [
+  {
+    name:'Binance',
+    price: async ()=>{
+      const r=await fetch('https://api.binance.com/api/v3/ticker/price?symbol=ETHUSDT',{signal:AbortSignal.timeout(4000)});
+      return parseFloat((await r.json()).price);
+    },
+    klines: async ()=>{
+      const r=await fetch('https://api.binance.com/api/v3/klines?symbol=ETHUSDT&interval=1h&limit=60',{signal:AbortSignal.timeout(6000)});
+      return (await r.json()).map(k=>({t:k[0],o:+k[1],h:+k[2],l:+k[3],c:+k[4]}));
+    }
+  },
+  {
+    name:'CoinGecko',
+    price: async ()=>{
+      const r=await fetch('https://api.coingecko.com/api/v3/simple/price?ids=ethereum&vs_currencies=usd',{signal:AbortSignal.timeout(5000)});
+      return (await r.json()).ethereum.usd;
+    },
+    klines: async ()=>{
+      // CoinGecko market_chart для часовых свечей
+      const r=await fetch('https://api.coingecko.com/api/v3/coins/ethereum/market_chart?vs_currency=usd&days=3&interval=hourly',{signal:AbortSignal.timeout(7000)});
+      const d=await r.json();
+      return d.prices.slice(-60).map(([t,c])=>({t,o:c,h:c*1.003,l:c*0.997,c}));
+    }
+  },
+  {
+    name:'CryptoCompare',
+    price: async ()=>{
+      const r=await fetch('https://min-api.cryptocompare.com/data/price?fsym=ETH&tsyms=USD',{signal:AbortSignal.timeout(5000)});
+      return (await r.json()).USD;
+    },
+    klines: async ()=>{
+      const r=await fetch('https://min-api.cryptocompare.com/data/v2/histohour?fsym=ETH&tsym=USD&limit=60',{signal:AbortSignal.timeout(7000)});
+      const d=await r.json();
+      return d.Data.Data.map(k=>({t:k.time*1000,o:k.open,h:k.high,l:k.low,c:k.close}));
+    }
+  }
+];
+
+let activeAPI = null;
+
+async function fetchPrice(){
+  // Попробовать активный источник
+  if(activeAPI){
+    try{ return await activeAPI.price(); }catch(e){}
+  }
+  // Перебрать все
+  for(const api of APIS){
+    try{
+      const p=await api.price();
+      if(p>0){
+        activeAPI=api;
+        B.priceSource=api.name;
+        setApiStatus(true,`${api.name} · ETH/USDT`);
+        return p;
+      }
+    }catch(e){}
+  }
+  setApiStatus(false,'Нет соединения с биржей');
+  return B.price||0;
+}
+
+async function fetchKlines(){
+  if(activeAPI){
+    try{ return await activeAPI.klines(); }catch(e){}
+  }
+  for(const api of APIS){
+    try{
+      const k=await api.klines();
+      if(k.length) return k;
+    }catch(e){}
+  }
+  return [];
+}
+
+function setApiStatus(ok,msg){
+  document.getElementById('apiDot').className='api-dot '+(ok?'ok':'err');
+  document.getElementById('apiTxt').textContent=msg;
+  document.getElementById('apiTime').textContent=new Date().toLocaleTimeString('ru');
+  document.getElementById('hdrSrc').textContent='ETH/USDT · '+msg;
+}
+
+// ═══════════════ GRID LOGIC ═══════════════
+function calcLevels(){
+  if(B.high<=B.low||B.grids<2)return;
+  const step=(B.high-B.low)/B.grids;
+  B.levels=Array.from({length:B.grids+1},(_,i)=>Math.round((B.low+step*i)*100)/100);
+}
+
+function qty(){
+  if(!B.grids||!B.low)return 0;
+  const mid=(B.low+B.high)/2;
+  return Math.round(B.invest/B.grids/mid*1e6)/1e6;
+}
+
+function oid(){ return 'P-'+String(++B.oc).padStart(4,'0'); }
+function tid(){ return 'T-'+String(++B.tc).padStart(4,'0'); }
+
+function initOrders(){
+  const q=qty(), p=B.price;
+  B.orders=[];
+  B.levels.forEach(lvl=>{
+    if(lvl<p*0.9995) B.orders.push({id:oid(),side:'BUY', price:lvl,qty:q,done:false});
+    else if(lvl>p*1.0005) B.orders.push({id:oid(),side:'SELL',price:lvl,qty:q,done:false});
+  });
+}
+
+function checkFills(p){
+  let changed=false;
+  B.orders.filter(o=>!o.done).forEach(o=>{
+    if((o.side==='BUY'&&p<=o.price)||(o.side==='SELL'&&p>=o.price)){
+      fillOrder(o,p); changed=true;
+    }
+  });
+  return changed;
+}
+
+function avgBuyPrice(){
+  const bs=B.orders.filter(o=>o.side==='BUY'&&o.done);
+  if(!bs.length) return B.price*0.99;
+  return bs.reduce((s,o)=>s+o.price,0)/bs.length;
+}
+
+function fillOrder(o,p){
+  o.done=true;
+  const q=o.qty;
+  let profit=0;
+  const now=new Date().toLocaleTimeString('ru',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+
+  if(o.side==='BUY'){
+    B.usdt-=q*o.price; B.eth+=q;
+    // SELL на уровень выше
+    const next=B.levels.find(l=>l>o.price+0.01);
+    if(next&&next<=B.high) B.orders.push({id:oid(),side:'SELL',price:next,qty:q,done:false});
+  } else {
+    const avg=avgBuyPrice();
+    profit=Math.round((o.price-avg)*q*10000)/10000;
+    B.usdt+=q*o.price; B.eth=Math.max(0,B.eth-q); B.rpnl+=profit;
+    // BUY на уровень ниже
+    const levs=[...B.levels].reverse();
+    const prev=levs.find(l=>l<o.price-0.01);
+    if(prev&&prev>=B.low) B.orders.push({id:oid(),side:'BUY',price:prev,qty:q,done:false});
+  }
+
+  B.trades.unshift({id:tid(),side:o.side,price:o.price,qty:q,profit,time:now});
+  if(B.trades.length>200) B.trades.pop();
+}
+
+// ═══════════════ BOT LOOP ═══════════════
+async function tick(){
+  if(!B.running)return;
+  const p=await fetchPrice();
+  if(!p)return;
+  B.price=p;
+  checkFills(p);
+  renderAll();
+}
+
+// ═══════════════ CONTROLS ═══════════════
+async function autoCfg(){
+  toast('⏳ Получаю цену...','');
+  const p=await fetchPrice();
+  if(!p){toast('❌ Не могу получить цену — проверь интернет','err');return;}
+  B.price=p;
+  const inv  =parseFloat(document.getElementById('cInvest').value)||1000;
+  const grids=parseInt(document.getElementById('cGrids').value)||10;
+  const pct  =parseFloat(document.getElementById('cRange').value)||5;
+  B.low  =Math.round(p*(1-pct/100)*100)/100;
+  B.high =Math.round(p*(1+pct/100)*100)/100;
+  B.grids=grids; B.invest=inv;
+  document.getElementById('cLow').value=B.low;
+  document.getElementById('cHigh').value=B.high;
+  calcLevels(); renderGridVis(); loadChart();
+  toast(`✅ Сетка: $${B.low.toFixed(0)} – $${B.high.toFixed(0)}  (${grids} уровней)`, 'ok');
+}
+
+function manualCfg(){
+  const low=parseFloat(document.getElementById('cLow').value);
+  const high=parseFloat(document.getElementById('cHigh').value);
+  if(!low||!high||low>=high){toast('Нижняя цена должна быть меньше верхней','err');return;}
+  B.low=low; B.high=high;
+  B.grids=parseInt(document.getElementById('cGrids').value)||10;
+  B.invest=parseFloat(document.getElementById('cInvest').value)||1000;
+  calcLevels(); renderGridVis(); loadChart();
+  toast('✅ Настройки применены','ok');
+}
+
+async function startBot(){
+  if(!B.levels.length){toast('Сначала нажми Авто-настройку!','err');return;}
+  if(!B.price){
+    const p=await fetchPrice();
+    if(!p){toast('❌ Нет цены — проверь интернет','err');return;}
+    B.price=p;
+  }
+  B.running=true; B.rpnl=0; B.trades=[]; B.oc=0; B.tc=0;
+  B.init=B.invest;
+  B.usdt=B.invest/2;
+  B.eth=(B.invest/2)/B.price;
+  B.startTime=new Date();
+  initOrders();
+  // Тик каждые 3 секунды
+  ticker=setInterval(tick,3000);
+  document.getElementById('btnSt').disabled=true;
+  document.getElementById('btnSp').disabled=false;
+  document.getElementById('dot').className='dot on';
+  document.getElementById('stTxt').textContent='Работает';
+  toast('▶ Бот запущен!','ok');
+  renderAll();
+}
+
+function stopBot(){
+  B.running=false; clearInterval(ticker);
+  document.getElementById('btnSt').disabled=false;
+  document.getElementById('btnSp').disabled=true;
+  document.getElementById('dot').className='dot';
+  document.getElementById('stTxt').textContent='Остановлен';
+  toast('⏹ Бот остановлен','');
+}
+
+// ═══════════════ RENDER ═══════════════
+function renderAll(){
+  const p=B.price;
+  document.getElementById('hdrP').textContent=p?'$'+p.toFixed(2):'—';
+
+  const ethVal=B.eth*p;
+  const total=B.usdt+ethVal;
+  const upnl=B.running?total-B.init:0;
+
+  setStatVal('sR',B.rpnl,true);
+  setStatVal('sU',upnl,true);
+  document.getElementById('sT').textContent=B.trades.length;
+  document.getElementById('sB').textContent=B.running?('$'+total.toFixed(2)):'—';
+
+  renderGridVis(); renderTrades();
+}
+
+function setStatVal(id,val,sign){
+  const el=document.getElementById(id);
+  el.textContent=(val>=0?'+$':'-$')+Math.abs(val).toFixed(4);
+  el.className='v '+(val>=0?'grn':'red');
+}
+
+function renderGridVis(){
+  const el=document.getElementById('gVis');
+  if(!B.levels.length){el.innerHTML='<div class="emp">Нажми Авто-настройку</div>';return;}
+  const sorted=[...B.levels].sort((a,b)=>b-a);
+  el.innerHTML=sorted.map(lvl=>{
+    const near=B.price&&Math.abs(lvl-B.price)/B.price<0.003;
+    let cls,lbl;
+    if(near){cls='ln';lbl='ЦЕНА';}
+    else if(lvl<B.price){cls='lb';lbl='BUY';}
+    else{cls='ls2';lbl='SELL';}
+    const d=B.price?(((lvl-B.price)/B.price)*100).toFixed(1):'';
+    const ds=d?(d>0?'+':'')+d+'%':'';
+    return `<div class="lvl"><span class="ls ${cls}">${lbl}</span><span class="lp">$${lvl.toFixed(2)}</span><span class="ld">${ds}</span></div>`;
+  }).join('');
+}
+
+function renderTrades(){
+  const tb=document.getElementById('tb');
+  if(!B.trades.length){tb.innerHTML='<tr><td colspan="6" class="emp">Нет сделок пока...</td></tr>';return;}
+  tb.innerHTML=B.trades.slice(0,50).map(t=>{
+    const tag=t.side==='BUY'?'<span class="tag tb">BUY</span>':'<span class="tag ts">SELL</span>';
+    const pc=t.profit>=0?'grn':'red';
+    return `<tr><td style="color:var(--mut)">${t.id}</td><td>${tag}</td><td>$${t.price.toFixed(2)}</td><td>${t.qty.toFixed(5)}</td><td class="${pc}">${t.profit>=0?'+$':'-$'}${Math.abs(t.profit).toFixed(4)}</td><td style="color:var(--mut)">${t.time}</td></tr>`;
+  }).join('');
+}
+
+// ═══════════════ CHART ═══════════════
+async function loadChart(){
+  const klines=await fetchKlines();
+  if(!klines.length)return;
+  const ctx=document.getElementById('ch').getContext('2d');
+  if(chart)chart.destroy();
+
+  const labels=klines.map(k=>{const d=new Date(k.t);return d.getHours().toString().padStart(2,'0')+':00';});
+  const closes=klines.map(k=>k.c);
+  const n=closes.length;
+
+  const ds=[{
+    label:'ETH',data:closes,
+    borderColor:'#58a6ff',backgroundColor:'rgba(88,166,255,0.07)',
+    borderWidth:2,fill:true,tension:0.3,pointRadius:0,pointHoverRadius:4,order:1,
+  }];
+
+  // Линии сетки
+  B.levels.forEach(lvl=>{
+    ds.push({
+      data:Array(n).fill(lvl),
+      borderColor:lvl<B.price?'rgba(63,185,80,0.45)':'rgba(248,81,73,0.45)',
+      borderWidth:1,borderDash:[5,5],pointRadius:0,fill:false,tension:0,order:2,
+    });
+  });
+  if(B.price) ds.push({
+    data:Array(n).fill(B.price),
+    borderColor:'rgba(88,166,255,0.9)',borderWidth:2,pointRadius:0,fill:false,tension:0,order:2,
+  });
+
+  chart=new Chart(ctx,{
+    type:'line',data:{labels,datasets:ds},
+    options:{
+      responsive:true,maintainAspectRatio:false,animation:false,
+      interaction:{mode:'index',intersect:false},
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'#1c2330',borderColor:'#30363d',borderWidth:1,
+          titleColor:'#7d8590',bodyColor:'#e6edf3',
+          filter:i=>i.datasetIndex===0,
+          callbacks:{label:c=>' $'+c.raw.toFixed(2)}
+        }
+      },
+      scales:{
+        x:{grid:{color:'#1c2330'},ticks:{color:'#7d8590',maxTicksLimit:10,font:{size:11}}},
+        y:{grid:{color:'#1c2330'},ticks:{color:'#7d8590',font:{size:11},callback:v=>'$'+v.toFixed(0)},position:'right'}
+      }
+    }
+  });
+}
+
+// ═══════════════ TOAST ═══════════════
+function toast(msg,type){
+  const el=document.getElementById('toast');
+  el.textContent=msg; el.className='show '+(type||'');
+  clearTimeout(el._t); el._t=setTimeout(()=>el.className='',3500);
+}
+
+// ═══════════════ INIT ═══════════════
+(async()=>{
+  setApiStatus(false,'Подключаюсь...');
+  const p=await fetchPrice();
+  if(p){
+    B.price=p;
+    document.getElementById('hdrP').textContent='$'+p.toFixed(2);
+    toast('✅ Цена загружена: $'+p.toFixed(2)+' ('+B.priceSource+')','ok');
+  } else {
+    toast('❌ Нет соединения с биржей. Проверь интернет.','err');
+  }
+  await loadChart();
+  // Обновлять цену каждые 3 сек (когда бот не запущен — просто показывать)
+  setInterval(async()=>{
+    if(B.running)return; // бот сам обновляет
+    const np=await fetchPrice();
+    if(np){ B.price=np; document.getElementById('hdrP').textContent='$'+np.toFixed(2); renderGridVis(); }
+  },5000);
+  setInterval(loadChart,5*60*1000);
+})();
+</script>
+</body>
+</html>
